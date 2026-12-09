@@ -215,6 +215,7 @@
   font-size: inherit;
   font-family: var(--font-ui);
   padding: 0;
+  margin-left: var(--sp-1);
   font-weight: 500;
   transition: color var(--t-fast);
   text-decoration: none;
