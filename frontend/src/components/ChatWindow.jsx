@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
 import Message from "./Message.jsx";
 
-import { Code, Terminal, Server, Shield, Lightbulb } from "lucide-react";
+import { Terminal, Server, Shield, Lightbulb } from "lucide-react";
 
 const SUGGESTIONS = [
-  { title: "Build a REST API", desc: "with Node.js and Express", icon: <Server size={24} /> },
-  { title: "Debug this error", desc: "Help me fix a React issue", icon: <Terminal size={24} /> },
-  { title: "Explain concepts", desc: "Like Java inheritance", icon: <Lightbulb size={24} /> },
-  { title: "Review my code", desc: "Check for best practices", icon: <Shield size={24} /> },
+  { title: "Build a REST API", desc: "with Node.js and Express", icon: <Server size={16} strokeWidth={1.5} /> },
+  { title: "Debug this error", desc: "Help me fix a React issue", icon: <Terminal size={16} strokeWidth={1.5} /> },
+  { title: "Explain concepts", desc: "Like Java inheritance", icon: <Lightbulb size={16} strokeWidth={1.5} /> },
+  { title: "Review my code", desc: "Check for best practices", icon: <Shield size={16} strokeWidth={1.5} /> },
 ];
 
 export default function ChatWindow({ messages, isLoading, error, onHintClick, onApprovalAction, activeWorkspace }) {
@@ -24,28 +24,28 @@ export default function ChatWindow({ messages, isLoading, error, onHintClick, on
     <div className="chat-window">
       {isEmpty ? (
         <div className="welcome">
-          <div className="welcome-icon">🤖</div>
-          <h2>Welcome to DevAgent</h2>
+          <span className="welcome-eyebrow">DEVAGENT</span>
+          <h2>What do you want to work on?</h2>
           <p>
-            Your AI software engineering assistant. Ask me about coding,
-            debugging, architecture, or best practices.
+            Ask about coding, debugging, architecture, or best practices.
           </p>
-          <div className="welcome-hints" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginTop: '2rem', width: '100%', maxWidth: '800px' }}>
+          <ul className="welcome-list">
             {SUGGESTIONS.map((suggestion, idx) => (
-              <button
-                key={idx}
-                className="welcome-hint-card"
-                onClick={() => onHintClick(suggestion.title)}
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '1rem', background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', cursor: 'pointer', transition: 'all 0.2s', textAlign: 'left', gap: '0.5rem' }}
-                onMouseOver={(e) => { e.currentTarget.style.borderColor = 'var(--color-accent)'; e.currentTarget.style.transform = 'translateY(-2px)' }}
-                onMouseOut={(e) => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.transform = 'translateY(0)' }}
-              >
-                <div style={{ color: 'var(--color-accent)' }}>{suggestion.icon}</div>
-                <div style={{ fontWeight: '600', color: 'var(--color-text-primary)' }}>{suggestion.title}</div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>{suggestion.desc}</div>
-              </button>
+              <li key={idx}>
+                <button
+                  className="welcome-row"
+                  onClick={() => onHintClick(suggestion.title)}
+                >
+                  <span className="welcome-row-icon">{suggestion.icon}</span>
+                  <span className="welcome-row-text">
+                    <span className="welcome-row-title">{suggestion.title}</span>
+                    <span className="welcome-row-desc">{suggestion.desc}</span>
+                  </span>
+                  <span className="welcome-row-hint" aria-hidden="true">↵</span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       ) : (
         <div className="messages">
