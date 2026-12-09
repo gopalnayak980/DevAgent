@@ -2844,3 +2844,20 @@
     justify-content: center;
   }
 }
+/* Neutral stat numbers */
+.summary-card.success .summary-value,
+.summary-card.error .summary-value,
+.summary-card.warning .summary-value {
+  color: var(--text);
+}
+
+/* Orange only for primary actions */
+.ws-empty-cta,
+.btn-link {
+  color: var(--text-muted);
+}
+
+.ws-empty-cta:hover,
+.btn-link:hover {
+  color: var(--text);
+}
