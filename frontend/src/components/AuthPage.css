@@ -17,8 +17,10 @@
 /* ---- Two-column layout ---- */
 .auth-layout {
   display: flex;
+  flex-direction: row;
   width: 100%;
   min-height: 100vh;
+  align-items: stretch;
 }
 
 .auth-form-col {
@@ -28,6 +30,8 @@
   justify-content: center;
   padding: var(--sp-6);
   min-width: 0;
+  min-height: 100vh;
+  box-sizing: border-box;
 }
 
 .auth-visual-col {
@@ -35,10 +39,12 @@
   border-left: 1px solid var(--border);
   background: var(--ink);
   min-width: 0;
+  min-height: 100vh;
   display: flex;
+  box-sizing: border-box;
 }
 
-/* ---- Form card (unchanged rules preserved) ---- */
+/* ---- Form card ---- */
 .auth-card {
   background-color: var(--surface);
   padding: var(--sp-8) var(--sp-6);
@@ -49,6 +55,7 @@
   display: flex;
   flex-direction: column;
   text-align: left;
+  box-sizing: border-box;
 }
 
 /* Brand mark */
@@ -234,12 +241,12 @@
   flex: 1;
   width: 100%;
   height: 100%;
+  min-height: 100vh;
   background: var(--ink);
   color: var(--paper);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
   user-select: none;
 }
 
@@ -248,6 +255,7 @@
   flex: 1;
   width: 100%;
   height: 100%;
+  min-height: 0;
 }
 
 .auth-visual-caption {
@@ -265,7 +273,6 @@
   color: var(--paper);
   opacity: 0.85;
   margin-bottom: var(--sp-1);
-  text-transform: none;
 }
 
 .auth-visual-caption-sub {
@@ -296,6 +303,7 @@
     flex: 1 1 auto;
     width: 100%;
     padding: 0;
+    min-height: auto;
   }
 
   .auth-visual-col {
