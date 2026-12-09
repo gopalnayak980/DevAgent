@@ -225,7 +225,7 @@ export default function AuthVisual() {
         const p = projected[lbl.index];
         if (!p) continue;
         const depth = (p.z + 1) / 2;
-        const r = 4 + depth * 2;
+        const r = 5 + depth * 2.5;
 
         if (lbl.fill) {
           ctx.fillStyle = COLOR_SIGNAL;
