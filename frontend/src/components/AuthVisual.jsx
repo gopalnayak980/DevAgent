@@ -253,7 +253,7 @@ export default function AuthVisual() {
         ctx.fillStyle = lbl.fill
           ? hexToRgba(COLOR_SIGNAL, textOpacity)
           : hexToRgba(COLOR_PAPER, textOpacity);
-        ctx.fillText(lbl.text, p.x + r + 6, p.y);
+        ctx.fillText(lbl.text, p.x + r + 14, p.y);
       }
 
       if (mql.matches) {
