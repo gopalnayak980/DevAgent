@@ -1,143 +1,225 @@
+/* ===================================================
+   DevAgent — Auth Page
+   Plain, serious developer tool login. No decoration.
+   =================================================== */
+
 .auth-container {
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  width: 100vw;
-  background: var(--color-bg-primary);
-  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.15) 0%, transparent 60%),
-              radial-gradient(circle at bottom left, rgba(167, 139, 250, 0.1) 0%, transparent 60%),
-              var(--color-bg-primary);
-  padding: var(--space-md);
+  width: 100%;
+  background: var(--bg);
+  padding: var(--sp-4);
+  font-family: var(--font-ui);
 }
 
 .auth-card {
-  background-color: rgba(26, 27, 38, 0.85); /* Slightly translucent for glass effect */
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  padding: 2.5rem 2rem;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg), 0 0 40px rgba(99, 102, 241, 0.1);
+  background-color: var(--surface);
+  padding: var(--sp-8) var(--sp-6);
+  border-radius: var(--r-md);
   width: 100%;
-  max-width: 420px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  animation: slideUp var(--transition-base) ease;
+  max-width: 400px;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  text-align: left;
 }
 
-:root[data-theme="light"] .auth-card {
-  background-color: rgba(255, 255, 255, 0.85); /* Light glass effect */
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  box-shadow: var(--shadow-md), 0 10px 40px rgba(99, 102, 241, 0.08);
+/* Brand mark */
+.auth-card::before {
+  content: "DA";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: var(--signal);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  margin-bottom: var(--sp-4);
+  letter-spacing: 0;
 }
 
 .auth-card h2 {
   margin-top: 0;
-  margin-bottom: 2rem;
-  color: var(--color-text-primary);
-  text-align: center;
-  font-size: var(--font-size-2xl);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  margin-bottom: var(--sp-1);
+  color: var(--text);
+  text-align: left;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
 .form-group {
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--sp-4);
+}
+
+.form-group:first-of-type {
+  margin-top: var(--sp-5);
 }
 
 .form-group label {
   display: block;
-  margin-bottom: 0.5rem;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  margin-bottom: var(--sp-1);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
   font-weight: 500;
+  font-family: var(--font-ui);
+  letter-spacing: 0.01em;
 }
 
 .form-group input {
   width: 100%;
-  padding: 0.875rem 1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-bg-input);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-base);
+  height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface-input);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
   box-sizing: border-box;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--t-fast);
+  outline: none;
 }
 
 .form-group input::placeholder {
-  color: var(--color-text-placeholder);
+  color: var(--text-faint);
 }
 
-.form-group input:focus {
-  outline: none;
-  border-color: var(--color-border-focus);
-  box-shadow: var(--shadow-glow);
+.form-group input:hover:not(:focus) {
+  border-color: var(--border-strong);
+}
+
+.form-group input:focus,
+.form-group input:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+  border-color: var(--border-strong);
+}
+
+.form-group input:-webkit-autofill,
+.form-group input:-webkit-autofill:hover,
+.form-group input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface-input) inset;
+  caret-color: var(--text);
+  transition: background-color 9999s ease-out;
 }
 
 .auth-button {
   width: 100%;
-  padding: 0.875rem;
-  background: linear-gradient(135deg, var(--color-accent), #a78bfa);
-  color: #ffffff;
-  border: none;
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-base);
-  font-weight: 700; /* Bolder text */
+  height: 36px;
+  padding: 0 var(--sp-4);
+  background: var(--signal);
+  color: var(--ink);
+  border: 1px solid var(--signal);
+  border-radius: var(--r-sm);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
   cursor: pointer;
-  margin-top: 1rem;
-  transition: all var(--transition-fast);
-  box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3); /* Pronounced default glow */
+  margin-top: var(--sp-2);
+  transition: background var(--t-fast), border-color var(--t-fast);
 }
 
 .auth-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-glow);
+  background: var(--signal-hover);
+  border-color: var(--signal-hover);
 }
 
 .auth-button:active:not(:disabled) {
-  transform: scale(0.98);
+  background: var(--signal-pressed);
+  border-color: var(--signal-pressed);
+}
+
+.auth-button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
 }
 
 .auth-button:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
 
 .auth-error {
   display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  background-color: var(--color-error-bg);
-  color: var(--color-error);
-  padding: 1rem;
-  border-radius: var(--radius-md);
-  margin-bottom: 1.5rem;
-  font-size: var(--font-size-sm);
+  align-items: flex-start;
+  gap: var(--sp-2);
+  background-color: rgba(201, 64, 64, 0.08);
+  color: var(--error);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  margin-bottom: var(--sp-4);
+  font-size: var(--fs-sm);
   font-weight: 500;
-  border: 1px solid rgba(248, 113, 113, 0.3);
-  animation: fadeIn var(--transition-fast) ease;
+  font-family: var(--font-ui);
+  border: 1px solid rgba(201, 64, 64, 0.3);
+  line-height: 1.45;
 }
 
 .auth-toggle {
-  margin-top: 2rem;
-  text-align: center;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+  text-align: left;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-family: var(--font-ui);
 }
 
 .toggle-btn {
   background: none;
   border: none;
-  color: var(--color-accent);
+  color: var(--text);
   cursor: pointer;
   font-size: inherit;
+  font-family: var(--font-ui);
   padding: 0;
-  font-weight: 600;
-  transition: color var(--transition-fast);
+  font-weight: 500;
+  transition: color var(--t-fast);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
 }
 
 .toggle-btn:hover {
-  text-decoration: underline;
-  color: var(--color-accent-hover);
+  color: var(--signal);
+  border-bottom-color: var(--signal);
 }
+
+.toggle-btn:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ===================================================
+   Responsive
+   =================================================== */
+
+@media (max-width: 480px) {
+  .auth-container {
+    padding: var(--sp-4);
+    align-items: flex-start;
+    padding-top: var(--sp-10);
+  }
+
+  .auth-card {
+    padding: var(--sp-6) var(--sp-4);
+    max-width: 100%;
+    border-radius: var(--r-md);
+  }
+
+  .auth-card h2 {
+    font-size: var(--fs-lg);
+  }
+}
+
+/* ---- END OF FILE ---- */
