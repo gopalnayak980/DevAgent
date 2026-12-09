@@ -6,14 +6,39 @@
 .auth-container {
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: stretch;
   min-height: 100vh;
   width: 100%;
   background: var(--bg);
-  padding: var(--sp-4);
+  padding: 0;
   font-family: var(--font-ui);
 }
 
+/* ---- Two-column layout ---- */
+.auth-layout {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.auth-form-col {
+  flex: 1 1 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+  min-width: 0;
+}
+
+.auth-visual-col {
+  flex: 1 1 50%;
+  border-left: 1px solid var(--border);
+  background: var(--ink);
+  min-width: 0;
+  display: flex;
+}
+
+/* ---- Form card (unchanged rules preserved) ---- */
 .auth-card {
   background-color: var(--surface);
   padding: var(--sp-8) var(--sp-6);
@@ -201,8 +226,88 @@
 }
 
 /* ===================================================
+   Visual panel
+   =================================================== */
+
+.auth-visual {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  color: var(--paper);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  user-select: none;
+}
+
+.auth-visual-canvas {
+  display: block;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.auth-visual-caption {
+  padding: var(--sp-6) var(--sp-8);
+  border-top: 1px solid rgba(242, 238, 229, 0.08);
+  background: var(--ink);
+  flex-shrink: 0;
+}
+
+.auth-visual-caption-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--paper);
+  opacity: 0.85;
+  margin-bottom: var(--sp-1);
+  text-transform: none;
+}
+
+.auth-visual-caption-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--paper);
+  opacity: 0.45;
+  text-transform: uppercase;
+}
+
+/* ===================================================
    Responsive
    =================================================== */
+
+@media (max-width: 899px) {
+  .auth-container {
+    align-items: flex-start;
+    padding: var(--sp-4);
+  }
+
+  .auth-layout {
+    flex-direction: column;
+    min-height: auto;
+  }
+
+  .auth-form-col {
+    flex: 1 1 auto;
+    width: 100%;
+    padding: 0;
+  }
+
+  .auth-visual-col {
+    display: none;
+  }
+
+  .auth-card {
+    max-width: 100%;
+    margin: 0 auto;
+    border-radius: var(--r-md);
+  }
+}
 
 @media (max-width: 480px) {
   .auth-container {
