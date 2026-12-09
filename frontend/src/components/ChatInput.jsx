@@ -35,9 +35,11 @@ export default function ChatInput({ onSend, isLoading }) {
     [handleSend]
   );
 
+  const isDisabled = !text.trim() || isLoading;
+
   return (
     <div className="chat-input-container">
-      <div className="chat-input-wrapper" style={{ padding: '0.5rem 1rem', borderRadius: '1.5rem', boxShadow: 'var(--shadow-md)', background: 'var(--color-bg-secondary)' }}>
+      <div className="chat-input-wrapper">
         <textarea
           ref={textareaRef}
           value={text}
@@ -46,18 +48,17 @@ export default function ChatInput({ onSend, isLoading }) {
           placeholder="Ask DevAgent to build, debug, explain or analyze..."
           rows={1}
           disabled={isLoading}
-          style={{ minHeight: '24px' }}
         />
         <button
           className="send-button"
           onClick={handleSend}
-          disabled={!text.trim() || isLoading}
+          disabled={isDisabled}
           aria-label="Send message"
-          style={{ borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginLeft: '0.5rem', background: (!text.trim() || isLoading) ? 'var(--color-bg-tertiary)' : 'var(--color-accent)' }}
         >
-          <SendHorizontal size={18} color={(!text.trim() || isLoading) ? 'var(--color-text-secondary)' : '#fff'} style={{ marginLeft: '-2px' }} />
+          <SendHorizontal size={16} strokeWidth={2} />
         </button>
       </div>
+      <div className="chat-input-hint">Enter to send · Shift+Enter for new line</div>
     </div>
   );
 }
