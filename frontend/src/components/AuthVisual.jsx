@@ -6,7 +6,6 @@ import { useEffect, useRef } from 'react';
   one filled with --signal. Plain canvas 2D with hand-written 3D math.
 */
 
-// Deterministic pseudo-random
 function seeded(seed) {
   let s = seed >>> 0;
   return () => {
@@ -15,14 +14,13 @@ function seeded(seed) {
   };
 }
 
-// Build ~24 points distributed on a sphere (Fibonacci-like, deterministic)
 function buildNodes(count) {
   const rnd = seeded(1337);
   const pts = [];
   const golden = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < count; i++) {
     const y = 1 - (i / (count - 1)) * 2;
-    const radius = Math.sqrt(1 - y * y);
+    const radius = Math.sqrt(Math.max(0, 1 - y * y));
     const theta = golden * i + rnd() * 0.4;
     const x = Math.cos(theta) * radius;
     const z = Math.sin(theta) * radius;
@@ -31,7 +29,6 @@ function buildNodes(count) {
   return pts;
 }
 
-// Connect nodes to nearby nodes (dedupe pairs)
 function buildEdges(nodes, maxDist) {
   const edges = [];
   for (let i = 0; i < nodes.length; i++) {
@@ -40,7 +37,7 @@ function buildEdges(nodes, maxDist) {
       const dy = nodes[i].y - nodes[j].y;
       const dz = nodes[i].z - nodes[j].z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d < maxDist) edges.push([i, j, d]);
+      if (d < maxDist) edges.push([i, j]);
     }
   }
   return edges;
@@ -49,17 +46,22 @@ function buildEdges(nodes, maxDist) {
 export default function AuthVisual() {
   const canvasRef = useRef(null);
   const wrapperRef = useRef(null);
+  // Guard against StrictMode double-invocation
+  const startedRef = useRef(false);
 
   useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+
     const canvas = canvasRef.current;
     const wrapper = wrapperRef.current;
     if (!canvas || !wrapper) return;
 
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const isCoarse = window.matchMedia('(max-width: 899px)').matches;
-    if (isCoarse) return; // don't mount animation on small screens
+    // Don't mount on small screens
+    if (window.matchMedia('(max-width: 899px)').matches) return;
 
-    // Read CSS variables at runtime
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     const cs = getComputedStyle(document.documentElement);
     const readColor = (name, fallback) => {
       const v = cs.getPropertyValue(name).trim();
@@ -68,20 +70,19 @@ export default function AuthVisual() {
     const COLOR_INK = readColor('--ink', '#14161a');
     const COLOR_PAPER = readColor('--paper', '#f2eee5');
     const COLOR_SIGNAL = readColor('--signal', '#e8571f');
+    const MONO_FONT = cs.getPropertyValue('--font-mono').trim() || 'monospace';
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const NODE_COUNT = 24;
-    const NODES = buildNodes(NODE_COUNT);
+    const NODES = buildNodes(24);
     const EDGES = buildEdges(NODES, 0.95);
-
-    // Three labelled nodes: pick indices spread across the sphere
     const LABELS = [
       { index: 3, text: 'CODING', fill: false },
       { index: 11, text: 'DEBUGGING', fill: true },
       { index: 19, text: 'STUDY', fill: false },
     ];
+    const LABEL_IDX = new Set(LABELS.map((l) => l.index));
 
     let dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
     let width = 0;
@@ -89,27 +90,32 @@ export default function AuthVisual() {
 
     function resize() {
       const rect = wrapper.getBoundingClientRect();
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
+      const nextW = Math.max(1, Math.floor(rect.width));
+      const nextH = Math.max(1, Math.floor(rect.height));
+      if (nextW === width && nextH === height) return;
+      width = nextW;
+      height = nextH;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = width + 'px';
       canvas.style.height = height + 'px';
     }
 
-    // Mouse tilt (smoothed)
     let targetTiltX = 0;
     let targetTiltY = 0;
     let tiltX = 0;
     let tiltY = 0;
+
     const onPointerMove = (e) => {
       const rect = wrapper.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       const nx = (e.clientX - cx) / (rect.width / 2);
       const ny = (e.clientY - cy) / (rect.height / 2);
-      targetTiltY = Math.max(-1, Math.min(1, nx)) * (10 * Math.PI / 180);
-      targetTiltX = Math.max(-1, Math.min(1, ny)) * (10 * Math.PI / 180);
+      const maxDeg = (10 * Math.PI) / 180;
+      targetTiltY = Math.max(-1, Math.min(1, nx)) * maxDeg;
+      targetTiltX = Math.max(-1, Math.min(1, ny)) * maxDeg;
     };
     const onPointerLeave = () => {
       targetTiltX = 0;
@@ -120,9 +126,10 @@ export default function AuthVisual() {
     let running = true;
     let lastTs = 0;
     let angle = 0;
+    let lastDrawW = 0;
+    let lastDrawH = 0;
 
     function rotatePoint(p, ax, ay) {
-      // rotate around Y then X
       const cy = Math.cos(ay), sy = Math.sin(ay);
       const cx = Math.cos(ax), sx = Math.sin(ax);
       let x = p.x * cy - p.z * sy;
@@ -139,20 +146,45 @@ export default function AuthVisual() {
       return { x: p.x * k, y: p.y * k, z: p.z };
     }
 
-    function draw(ts) {
+    function hexToRgba(hex, alpha) {
+      let h = (hex || '').replace('#', '').trim();
+      if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+      const r = parseInt(h.substring(0, 2), 16);
+      const g = parseInt(h.substring(2, 4), 16);
+      const b = parseInt(h.substring(4, 6), 16);
+      if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+        return `rgba(242, 238, 229, ${alpha})`;
+      }
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function paintFrame(ts) {
       if (!running) return;
+      if (width === 0 || height === 0) {
+        // ResizeObserver hasn't measured yet; try again next frame.
+        rafId = requestAnimationFrame(paintFrame);
+        return;
+      }
+
       const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0;
       lastTs = ts;
 
-      // smoothing tilt
+      // Smooth tilt
       tiltX += (targetTiltX - tiltX) * 0.08;
       tiltY += (targetTiltY - tiltY) * 0.08;
 
-      if (!mql.matches) {
-        angle += dt * (Math.PI * 2 / 60); // full turn in 60s
+      if (!reducedMotion) {
+        angle += dt * ((Math.PI * 2) / 60);
       }
 
-      // Canvas clear
+      // Recompute dpr if changed
+      const nextDpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      if (nextDpr !== dpr) {
+        dpr = nextDpr;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+      }
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
@@ -161,33 +193,29 @@ export default function AuthVisual() {
       const radius = Math.min(width, height) * 0.32;
       const persp = radius;
 
-      // Build transformed nodes
       const projected = NODES.map((p) => {
         const r = rotatePoint(p, tiltX, angle + tiltY);
         const q = project(r, persp);
         return { x: cx + q.x, y: cy + q.y, z: r.z };
       });
 
-      // Draw edges
       ctx.lineWidth = 1;
-      for (const [a, b] of EDGES) {
-        const pa = projected[a];
-        const pb = projected[b];
-        const avgZ = (pa.z + pb.z) / 2; // -1..1
-        const depth = (avgZ + 1) / 2;   // 0..1
+      for (let i = 0; i < EDGES.length; i++) {
+        const a = projected[EDGES[i][0]];
+        const b = projected[EDGES[i][1]];
+        const avgZ = (a.z + b.z) / 2;
+        const depth = (avgZ + 1) / 2;
         const opacity = 0.12 + depth * 0.4;
         ctx.strokeStyle = hexToRgba(COLOR_PAPER, opacity);
         ctx.beginPath();
-        ctx.moveTo(pa.x, pa.y);
-        ctx.lineTo(pb.x, pb.y);
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
         ctx.stroke();
       }
 
-      // Draw plain nodes
-      const labelIdx = new Set(LABELS.map((l) => l.index));
       ctx.fillStyle = hexToRgba(COLOR_PAPER, 0.55);
       for (let i = 0; i < projected.length; i++) {
-        if (labelIdx.has(i)) continue;
+        if (LABEL_IDX.has(i)) continue;
         const p = projected[i];
         const depth = (p.z + 1) / 2;
         const r = 1.2 + depth * 1.4;
@@ -198,16 +226,15 @@ export default function AuthVisual() {
       }
       ctx.globalAlpha = 1;
 
-      // Draw labelled agent nodes
-      ctx.font = `500 11px ${getMonoFont()}`;
+      ctx.font = `500 11px ${MONO_FONT}`;
       ctx.textBaseline = 'middle';
-      for (const lbl of LABELS) {
+      for (let k = 0; k < LABELS.length; k++) {
+        const lbl = LABELS[k];
         const p = projected[lbl.index];
         if (!p) continue;
         const depth = (p.z + 1) / 2;
         const r = 4 + depth * 2;
 
-        // halo / outline
         if (lbl.fill) {
           ctx.fillStyle = COLOR_SIGNAL;
           ctx.beginPath();
@@ -230,47 +257,31 @@ export default function AuthVisual() {
           ctx.stroke();
         }
 
-        // Label
-        const text = lbl.text;
-        const tx = p.x + r + 6;
-        const ty = p.y;
-        const labelOpacity = 0.5 + depth * 0.5;
+        const textOpacity = 0.5 + depth * 0.5;
         ctx.fillStyle = lbl.fill
-          ? hexToRgba(COLOR_SIGNAL, labelOpacity)
-          : hexToRgba(COLOR_PAPER, labelOpacity);
-        ctx.fillText(text, tx, ty);
+          ? hexToRgba(COLOR_SIGNAL, textOpacity)
+          : hexToRgba(COLOR_PAPER, textOpacity);
+        ctx.fillText(lbl.text, p.x + r + 6, p.y);
       }
 
-      rafId = requestAnimationFrame(draw);
-    }
+      lastDrawW = width;
+      lastDrawH = height;
 
-    function hexToRgba(hex, alpha) {
-      let h = hex.replace('#', '').trim();
-      if (h.length === 3) h = h.split('').map((c) => c + c).join('');
-      const r = parseInt(h.substring(0, 2), 16);
-      const g = parseInt(h.substring(2, 4), 16);
-      const b = parseInt(h.substring(4, 6), 16);
-      if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
-        return `rgba(242,238,229,${alpha})`;
+      // If reduced motion, stop after one frame
+      if (reducedMotion) {
+        running = false;
+        return;
       }
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+
+      rafId = requestAnimationFrame(paintFrame);
     }
 
-    function getMonoFont() {
-      return cs.getPropertyValue('--font-mono').trim() || 'JetBrains Mono, monospace';
-    }
-
-    // Initial sizing
+    // Initial measurement + start loop
     resize();
+    rafId = requestAnimationFrame(paintFrame);
 
-    // Observers
     const ro = new ResizeObserver(() => {
-      const prevW = width;
-      const prevH = height;
       resize();
-      if (prevW === 0 || prevH === 0) {
-        // first measurable frame — start loop
-      }
     });
     ro.observe(wrapper);
 
@@ -279,35 +290,33 @@ export default function AuthVisual() {
         running = false;
         if (rafId) cancelAnimationFrame(rafId);
         rafId = null;
-      } else if (!rafId) {
-        running = true;
-        lastTs = 0;
-        rafId = requestAnimationFrame(draw);
+      } else {
+        if (!running && !reducedMotion) {
+          running = true;
+          lastTs = 0;
+          rafId = requestAnimationFrame(paintFrame);
+        } else if (!rafId && !reducedMotion) {
+          running = true;
+          rafId = requestAnimationFrame(paintFrame);
+        }
       }
     };
+    document.addEventListener('visibilitychange', onVisibility);
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     wrapper.addEventListener('pointerleave', onPointerLeave);
-    document.addEventListener('visibilitychange', onVisibility);
 
-    // Static frame if reduced motion
-    if (mql.matches) {
-      draw(0);
+    return () => {
+      running = false;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
-    } else {
-      rafId = requestAnimationFrame(draw);
-    }
-
-    return () => {
-      running = false;
-      if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pointermove', onPointerMove);
       wrapper.removeEventListener('pointerleave', onPointerLeave);
-      document.removeEventListener('visibilitychange', onVisibility);
+      startedRef.current = false;
     };
   }, []);
 
