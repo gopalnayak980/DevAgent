@@ -37,7 +37,7 @@ function buildEdges(nodes, maxDist) {
       const dy = nodes[i].y - nodes[j].y;
       const dz = nodes[i].z - nodes[j].z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (d < maxDist) edges.push([i, j]);
+      if (d < maxDist) edges.push([i, j, d]);
     }
   }
   return edges;
@@ -46,21 +46,15 @@ function buildEdges(nodes, maxDist) {
 export default function AuthVisual() {
   const canvasRef = useRef(null);
   const wrapperRef = useRef(null);
-  // Guard against StrictMode double-invocation
-  const startedRef = useRef(false);
 
   useEffect(() => {
-    if (startedRef.current) return;
-    startedRef.current = true;
-
     const canvas = canvasRef.current;
     const wrapper = wrapperRef.current;
     if (!canvas || !wrapper) return;
 
-    // Don't mount on small screens
-    if (window.matchMedia('(max-width: 899px)').matches) return;
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const isCoarse = window.matchMedia('(max-width: 899px)').matches;
+    if (isCoarse) return;
 
     const cs = getComputedStyle(document.documentElement);
     const readColor = (name, fallback) => {
@@ -70,13 +64,13 @@ export default function AuthVisual() {
     const COLOR_INK = readColor('--ink', '#14161a');
     const COLOR_PAPER = readColor('--paper', '#f2eee5');
     const COLOR_SIGNAL = readColor('--signal', '#e8571f');
-    const MONO_FONT = cs.getPropertyValue('--font-mono').trim() || 'monospace';
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     const NODES = buildNodes(24);
     const EDGES = buildEdges(NODES, 0.95);
+
     const LABELS = [
       { index: 3, text: 'CODING', fill: false },
       { index: 11, text: 'DEBUGGING', fill: true },
@@ -105,7 +99,6 @@ export default function AuthVisual() {
     let targetTiltY = 0;
     let tiltX = 0;
     let tiltY = 0;
-
     const onPointerMove = (e) => {
       const rect = wrapper.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
@@ -126,8 +119,6 @@ export default function AuthVisual() {
     let running = true;
     let lastTs = 0;
     let angle = 0;
-    let lastDrawW = 0;
-    let lastDrawH = 0;
 
     function rotatePoint(p, ax, ay) {
       const cy = Math.cos(ay), sy = Math.sin(ay);
@@ -158,26 +149,27 @@ export default function AuthVisual() {
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
-    function paintFrame(ts) {
+    function getMonoFont() {
+      return cs.getPropertyValue('--font-mono').trim() || 'JetBrains Mono, monospace';
+    }
+
+    function draw(ts) {
       if (!running) return;
       if (width === 0 || height === 0) {
-        // ResizeObserver hasn't measured yet; try again next frame.
-        rafId = requestAnimationFrame(paintFrame);
+        rafId = requestAnimationFrame(draw);
         return;
       }
 
       const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0;
       lastTs = ts;
 
-      // Smooth tilt
       tiltX += (targetTiltX - tiltX) * 0.08;
       tiltY += (targetTiltY - tiltY) * 0.08;
 
-      if (!reducedMotion) {
+      if (!mql.matches) {
         angle += dt * ((Math.PI * 2) / 60);
       }
 
-      // Recompute dpr if changed
       const nextDpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
       if (nextDpr !== dpr) {
         dpr = nextDpr;
@@ -191,7 +183,8 @@ export default function AuthVisual() {
       const cx = width / 2;
       const cy = height / 2;
       const radius = Math.min(width, height) * 0.32;
-      const persp = radius;
+      // FIX 2: scale up the projected sphere so it fills the panel
+      const persp = radius * 2.8;
 
       const projected = NODES.map((p) => {
         const r = rotatePoint(p, tiltX, angle + tiltY);
@@ -226,10 +219,9 @@ export default function AuthVisual() {
       }
       ctx.globalAlpha = 1;
 
-      ctx.font = `500 11px ${MONO_FONT}`;
+      ctx.font = `500 11px ${getMonoFont()}`;
       ctx.textBaseline = 'middle';
-      for (let k = 0; k < LABELS.length; k++) {
-        const lbl = LABELS[k];
+      for (const lbl of LABELS) {
         const p = projected[lbl.index];
         if (!p) continue;
         const depth = (p.z + 1) / 2;
@@ -264,21 +256,16 @@ export default function AuthVisual() {
         ctx.fillText(lbl.text, p.x + r + 6, p.y);
       }
 
-      lastDrawW = width;
-      lastDrawH = height;
-
-      // If reduced motion, stop after one frame
-      if (reducedMotion) {
+      if (mql.matches) {
         running = false;
         return;
       }
 
-      rafId = requestAnimationFrame(paintFrame);
+      rafId = requestAnimationFrame(draw);
     }
 
-    // Initial measurement + start loop
     resize();
-    rafId = requestAnimationFrame(paintFrame);
+    rafId = requestAnimationFrame(draw);
 
     const ro = new ResizeObserver(() => {
       resize();
@@ -290,39 +277,41 @@ export default function AuthVisual() {
         running = false;
         if (rafId) cancelAnimationFrame(rafId);
         rafId = null;
-      } else {
-        if (!running && !reducedMotion) {
-          running = true;
-          lastTs = 0;
-          rafId = requestAnimationFrame(paintFrame);
-        } else if (!rafId && !reducedMotion) {
-          running = true;
-          rafId = requestAnimationFrame(paintFrame);
-        }
+      } else if (!rafId) {
+        running = true;
+        lastTs = 0;
+        rafId = requestAnimationFrame(draw);
       }
     };
-    document.addEventListener('visibilitychange', onVisibility);
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     wrapper.addEventListener('pointerleave', onPointerLeave);
+    document.addEventListener('visibilitychange', onVisibility);
 
-    return () => {
-      running = false;
+    if (mql.matches) {
+      draw(0);
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
+    }
+
+    return () => {
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
-      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pointermove', onPointerMove);
       wrapper.removeEventListener('pointerleave', onPointerLeave);
-      startedRef.current = false;
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 
+  // FIX 1: canvas wrapped in its own stage div so caption never gets clipped
   return (
-    <div className="auth-visual" aria-hidden="true" ref={wrapperRef}>
-      <canvas ref={canvasRef} className="auth-visual-canvas" />
+    <div className="auth-visual" aria-hidden="true">
+      <div className="auth-visual-stage" ref={wrapperRef}>
+        <canvas ref={canvasRef} className="auth-visual-canvas" />
+      </div>
       <div className="auth-visual-caption">
         <div className="auth-visual-caption-title">Route tasks to specialised agents.</div>
         <div className="auth-visual-caption-sub">Coding · Debugging · Study</div>
